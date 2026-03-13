@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syed Family Tree</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g1: #0d2b1a; --g2: #1a4a2e; --g3: #2d6b45;
+  --gold: #c9a84c; --gold2: #e8c97a; --gold3: #f5e6b8;
+  --cream: #fdf9f0; --cream2: #f0e8d0;
+  --ink: #1a1209; --ink2: #4a3c25; --ink3: #8a7a60;
+  --male-bg: #e8f0f8; --male-bdr: #3a6ea8; --male-txt: #1a3a6a;
+  --female-bg: #f8e8f0; --female-bdr: #a83a6e; --female-txt: #6a1a3a;
+  --line: #c9a84c;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Tajawal',sans-serif;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;}
+
+header{
+  background:var(--g1);border-bottom:3px solid var(--gold);
+  padding:10px 18px;display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;z-index:50;gap:10px;flex-wrap:wrap;
+}
+.h-left h1{font-family:'Amiri',serif;font-size:19px;color:var(--gold2);}
+.h-left p{font-size:10px;color:#7aaa88;margin-top:1px;}
+.h-right{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+
+.btn{
+  font-family:'Tajawal',sans-serif;font-size:12px;font-weight:500;
+  padding:6px 13px;border-radius:6px;cursor:pointer;
+  border:1.5px solid var(--gold);color:var(--gold2);
+  background:transparent;transition:all .15s;white-space:nowrap;
+}
+.btn:hover{background:var(--gold);color:var(--g1);}
+.btn-gold{background:var(--gold);color:var(--g1);font-weight:700;}
+.btn-gold:hover{background:var(--gold2);}
+.btn-red{border-color:#e06060;color:#ff9999;}
+.btn-red:hover{background:#8b1a1a;border-color:#8b1a1a;color:#fff;}
+.btn-sm{padding:3px 8px;font-size:10px;}
+
+.admin-badge{
+  background:#7a1515;color:#ffdddd;font-size:11px;
+  padding:4px 10px;border-radius:6px;font-weight:700;
+  display:none;align-items:center;gap:5px;
+}
+.admin-badge.on{display:flex;}
+.adot{width:7px;height:7px;border-radius:50%;background:#ff8888;animation:p 1.5s infinite;}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* CANVAS */
+#wrap{flex:1;overflow:auto;cursor:grab;position:relative;}
+#wrap.pan{cursor:grabbing;}
+#canvas{
+  display:inline-block;min-width:100%;min-height:100%;
+  padding:50px 60px 100px;
+  transform-origin:top center;
+  transition:transform .2s;
+}
+
+/* ORG TREE NODES */
+.tree-row{display:flex;justify-content:center;align-items:flex-start;gap:0;}
+.tree-col{display:flex;flex-direction:column;align-items:center;}
+
+/* vertical connector from parent down */
+.v-line{width:2px;height:30px;background:var(--line);flex-shrink:0;}
+/* horizontal line spanning across siblings */
+.h-bar{height:2px;background:var(--line);}
+
+.card{
+  width:155px;border-radius:10px;
+  border:2px solid var(--male-bdr);background:var(--male-bg);
+  box-shadow:0 3px 14px rgba(0,0,0,.13);
+  transition:transform .15s,box-shadow .15s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.card.f{border-color:var(--female-bdr);background:var(--female-bg);}
+
+.card-top{
+  background:var(--male-bdr);border-radius:8px 8px 0 0;
+  padding:7px 9px;display:flex;align-items:center;gap:7px;
+}
+.card.f .card-top{background:var(--female-bdr);}
+.avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Amiri',serif;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.cname{font-size:11px;font-weight:700;color:#fff;line-height:1.3;word-break:break-word;}
+
+.card-body{padding:6px 9px 4px;}
+.rel-badge{
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+  padding:2px 6px;border-radius:4px;display:inline-block;margin-bottom:3px;
+  background:rgba(58,110,168,.13);color:var(--male-txt);
+}
+.card.f .rel-badge{background:rgba(168,58,110,.13);color:var(--female-txt);}
+.cmeta{font-size:10px;color:var(--ink3);line-height:1.45;}
+
+.card-btns{display:flex;gap:4px;padding:0 8px 7px;flex-wrap:wrap;}
+.cbtn{
+  font-size:10px;padding:2px 8px;border-radius:4px;
+  border:1px solid;cursor:pointer;font-family:'Tajawal',sans-serif;font-weight:600;
+  transition:all .13s;
+}
+.cb-add{border-color:var(--g3);color:var(--g3);}
+.cb-add:hover{background:var(--g3);color:#fff;}
+.cb-edit{border-color:var(--gold);color:var(--ink2);}
+.cb-edit:hover{background:var(--gold);color:var(--g1);}
+.cb-del{border-color:#d05050;color:#c03030;}
+.cb-del:hover{background:#8b1a1a;color:#fff;border-color:#8b1a1a;}
+
+/* ZOOM */
+.zoom-box{
+  position:fixed;bottom:20px;right:20px;
+  display:flex;flex-direction:column;gap:5px;z-index:40;
+}
+.zbtn{
+  width:35px;height:35px;border-radius:7px;
+  background:var(--g1);border:1.5px solid var(--gold);
+  color:var(--gold2);font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+}
+.zbtn:hover{background:var(--gold);color:var(--g1);}
+
+/* STATS */
+.statbox{
+  position:fixed;bottom:20px;left:20px;z-index:40;
+  background:var(--g1);border:1px solid var(--gold);
+  border-radius:9px;padding:7px 13px;display:flex;gap:14px;
+}
+.sn{font-size:15px;font-weight:700;color:var(--gold2);text-align:center;}
+.sl{font-size:9px;color:#7aaa88;text-align:center;}
+
+/* MODALS */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:center;justify-content:center;padding:14px;}
+.ov.on{display:flex;}
+.modal{
+  background:var(--cream);border-radius:13px;border:2px solid var(--gold);
+  padding:22px 22px 18px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;
+  box-shadow:0 16px 60px rgba(0,0,0,.4);
+}
+.modal h2{font-family:'Amiri',serif;font-size:18px;color:var(--g2);margin-bottom:14px;padding-bottom:9px;border-bottom:1.5px solid var(--cream2);}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:10px;font-weight:700;color:var(--ink2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;}
+.fg input,.fg select,.fg textarea{
+  width:100%;padding:8px 11px;border-radius:7px;
+  border:1.5px solid #d4b866;background:#fffdf7;
+  font-family:'Tajawal',sans-serif;font-size:13px;color:var(--ink);
+  outline:none;transition:border-color .2s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--g3);}
+.fg textarea{resize:vertical;min-height:60px;}
+.mf{display:flex;gap:9px;justify-content:flex-end;margin-top:16px;}
+.mf .btn{font-size:13px;padding:8px 17px;}
+
+.pin-row{display:flex;gap:9px;justify-content:center;margin:13px 0 5px;}
+.pin-row input{
+  width:44px;height:44px;text-align:center;font-size:19px;font-weight:700;
+  border-radius:8px;border:2px solid #d4b866;background:#fffdf7;color:var(--ink);outline:none;
+}
+.pin-row input:focus{border-color:var(--g3);}
+
+/* EMPTY */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:80vh;text-align:center;padding:30px;}
+.arabic{font-family:'Amiri',serif;font-size:30px;color:var(--gold);margin-bottom:12px;}
+.empty h2{font-family:'Amiri',serif;font-size:21px;color:var(--g2);margin-bottom:8px;}
+.empty p{font-size:13px;color:var(--ink3);line-height:1.8;max-width:310px;}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:var(--g1);color:var(--gold2);padding:9px 20px;
+  border-radius:18px;font-size:12px;z-index:999;border:1px solid var(--gold);
+  opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;
+}
+#toast.on{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <h1>&#10024; Syed Family Tree</h1>
+    <p>Drag to pan &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Click + Add on any card to grow the tree</p>
+  </div>
+  <div class="h-right">
+    <div class="admin-badge" id="abadge"><div class="adot"></div>Moderator Active</div>
+    <button class="btn btn-gold" onclick="openAdd(null)">+ Add Root Member</button>
+    <button class="btn" id="adminBtn" onclick="adminClick()">&#128274; Moderator Login</button>
+    <button class="btn" onclick="fitView()">&#9654;&#9664; Fit</button>
+    <button class="btn" onclick="resetView()">&#8635; Reset</button>
+  </div>
+</header>
+
+<div id="wrap">
+  <div id="canvas">
+    <div id="tree"></div>
+  </div>
+</div>
+
+<div class="zoom-box">
+  <button class="zbtn" onclick="doZoom(.15)">+</button>
+  <button class="zbtn" onclick="doZoom(-.15)">&minus;</button>
+</div>
+
+<div class="statbox">
+  <div><div class="sn" id="st">0</div><div class="sl">Total</div></div>
+  <div><div class="sn" id="sm">0</div><div class="sl">Male</div></div>
+  <div><div class="sn" id="sf">0</div><div class="sl">Female</div></div>
+</div>
+
+<!-- ADD/EDIT FORM -->
+<div class="ov" id="formOv">
+  <div class="modal">
+    <h2 id="formTitle">Add Member</h2>
+    <div class="fg"><label>Full Name *</label><input id="fName" placeholder="e.g. Muhammad Ali Syed"></div>
+    <div class="fg" id="relGroup">
+      <label>Relation to <b id="relTo">—</b></label>
+      <select id="fRel">
+        <option value="">— Select —</option>
+        <option>Father</option><option>Grandfather</option><option>Great Grandfather</option>
+        <option>Mother</option><option>Grandmother</option><option>Great Grandmother</option>
+        <option>Wife</option><option>Husband</option>
+        <option>Son</option><option>Daughter</option>
+        <option>Brother</option><option>Sister</option>
+        <option>Uncle</option><option>Aunt</option>
+        <option>Nephew</option><option>Niece</option>
+        <option>Cousin</option><option>Son-in-law</option><option>Daughter-in-law</option>
+      </select>
+    </div>
+    <div class="fg"><label>Gender *</label>
+      <select id="fGender"><option value="male">Male</option><option value="female">Female</option></select>
+    </div>
+    <div class="fg"><label>Birth Year</label><input id="fYear" type="number" placeholder="e.g. 1970" min="1880" max="2030"></div>
+    <div class="fg"><label>City / Country</label><input id="fCity" placeholder="e.g. Sharjah, UAE"></div>
+    <div class="fg"><label>Phone / WhatsApp</label><input id="fPhone" placeholder="e.g. +971 50 123 4567"></div>
+    <div class="fg"><label>Added By</label><input id="fBy" placeholder="Your name"></div>
+    <div class="fg"><label>Notes</label><textarea id="fNotes" placeholder="Any details..."></textarea></div>
+    <div class="mf">
+      <button class="btn" onclick="closeOv('formOv')">Cancel</button>
+      <button class="btn btn-gold" onclick="submitForm()" id="fBtn">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="ov" id="loginOv">
+  <div class="modal" style="max-width:290px;text-align:center;">
+    <h2>&#128274; Moderator Login</h2>
+    <p style="font-size:12px;color:var(--ink3);">Enter your 4-digit PIN</p>
+    <div class="pin-row">
+      <input type="password" maxlength="1" id="p1" oninput="pn(this,'p2')">
+      <input type="password" maxlength="1" id="p2" oninput="pn(this,'p3')">
+      <input type="password" maxlength="1" id="p3" oninput="pn(this,'p4')">
+      <input type="password" maxlength="1" id="p4" oninput="pn(this,null)">
+    </div>
+    <p id="pinErr" style="color:#c03030;font-size:11px;min-height:15px;"></p>
+    <div class="mf" style="justify-content:center;">
+      <button class="btn" onclick="closeOv('loginOv')">Cancel</button>
+      <button class="btn btn-gold" onclick="doLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="ov" id="delOv">
+  <div class="modal" style="max-width:330px;text-align:center;">
+    <h2 style="color:#8b1a1a;">&#9888; Confirm Delete</h2>
+    <p style="font-size:13px;margin:10px 0 5px;" id="delMsg">Are you sure?</p>
+    <p style="font-size:11px;color:var(--ink3);">All relatives added under this person will also be removed.</p>
+    <div class="mf" style="justify-content:center;margin-top:16px;">
+      <button class="btn" onclick="closeOv('delOv')">Cancel</button>
+      <button class="btn btn-red" style="background:#8b1a1a;border-color:#8b1a1a;color:#fff;" onclick="doDelete()">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────
+const SKEY = 'syed_ftree_v4';
+const PIN  = '1947'; // ← YOUR MODERATOR PIN
+
+let members = [];
+let isAdmin = false;
+let fMode = 'add'; // 'add'|'edit'
+let fParentId = null;
+let fEditId = null;
+let delId = null;
+let scale = 1;
+
+// ─────── STORAGE ───────
+async function load() {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get(SKEY, true);
+      if (r && r.value) members = JSON.parse(r.value);
+    } else {
+      const r = localStorage.getItem(SKEY);
+      if (r) members = JSON.parse(r);
+    }
+  } catch(e) { members = []; }
+  render();
+}
+
+async function save() {
+  try {
+    const d = JSON.stringify(members);
+    if (window.storage) await window.storage.set(SKEY, d, true);
+    else localStorage.setItem(SKEY, d);
+  } catch(e) {}
+}
+
+// ─────── RENDER ───────
+function render() {
+  stats();
+  const el = document.getElementById('tree');
+  if (!members.length) {
+    el.innerHTML = `<div class="empty">
+      <div class="arabic">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+      <h2>Begin Your Family Tree</h2>
+      <p>Click <strong>"+ Add Root Member"</strong> to add the first person, then use <strong>"+ Add"</strong> on any card to add relatives.</p>
+    </div>`;
+    return;
+  }
+  const roots = members.filter(m => !m.parentId);
+  el.innerHTML = `<div class="tree-row">${roots.map(m => nodeHTML(m)).join('')}</div>`;
+}
+
+function nodeHTML(m) {
+  const ch = members.filter(x => x.parentId === m.id);
+  const ini = m.name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const isFem = m.gender === 'female';
+  const meta = [m.year ? 'b.'+m.year : '', m.city].filter(Boolean).join(' · ');
+  const adminBtns = isAdmin
+    ? `<button class="cbtn cb-edit" onclick="openEdit('${m.id}')">Edit</button>
+       <button class="cbtn cb-del" onclick="openDel('${m.id}','${esc(m.name)}')">Delete</button>`
+    : '';
+
+  const card = `
+    <div class="card${isFem?' f':''}" id="c_${m.id}">
+      <div class="card-top">
+        <div class="avatar">${ini}</div>
+        <div class="cname">${m.name}</div>
+      </div>
+      <div class="card-body">
+        ${m.relation ? `<div class="rel-badge">${m.relation}</div>` : ''}
+        ${meta ? `<div class="cmeta">${meta}</div>` : ''}
+        ${m.phone ? `<div class="cmeta">&#128222; ${m.phone}</div>` : ''}
+        ${m.notes ? `<div class="cmeta" style="font-style:italic">${m.notes}</div>` : ''}
+        ${m.addedBy ? `<div class="cmeta" style="opacity:.7">by ${m.addedBy}</div>` : ''}
+      </div>
+      <div class="card-btns">
+        <button class="cbtn cb-add" onclick="openAdd({id:'${m.id}',name:'${esc(m.name)}'})">+ Add</button>
+        ${adminBtns}
+      </div>
+    </div>`;
+
+  if (!ch.length) return `<div class="tree-col">${card}</div>`;
+
+  // Calculate horizontal connector width
+  const childCols = ch.map(c => nodeHTML(c));
+  const childCount = ch.length;
+
+  return `
+    <div class="tree-col">
+      ${card}
+      <div class="v-line"></div>
+      ${childCount > 1 ? buildHConnector(ch) : ''}
+      <div class="tree-row" style="gap:${childCount>1?'0':'0'};">
+        ${ch.map((c,i) => `
+          <div class="tree-col">
+            ${childCount > 1 ? `<div class="v-line" style="height:${i===0||i===childCount-1?'30':'0'}px;${i>0&&i<childCount-1?'opacity:0':''}"></div>` : ''}
+            ${nodeHTML(c)}
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function buildHConnector(children) {
+  if (children.length <= 1) return '';
+  // We'll use a simple horizontal bar approach
+  return `<div style="display:flex;align-items:center;width:100%;justify-content:center;">
+    <div class="h-bar" style="width:${Math.min(children.length * 175, 800)}px;"></div>
+  </div>`;
+}
+
+function esc(s){ return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+function stats(){
+  document.getElementById('st').textContent = members.length;
+  document.getElementById('sm').textContent = members.filter(m=>m.gender!=='female').length;
+  document.getElementById('sf').textContent = members.filter(m=>m.gender==='female').length;
+}
+
+// ─────── ADD / EDIT ───────
+function openAdd(parent) {
+  fMode = 'add';
+  fParentId = parent?.id || null;
+  fEditId = null;
+  document.getElementById('formTitle').textContent = parent ? `Add Relative of ${parent.name}` : 'Add Root Member';
+  document.getElementById('relTo').textContent = parent?.name || '—';
+  document.getElementById('relGroup').style.display = parent ? 'block' : 'none';
+  document.getElementById('fBtn').textContent = 'Add Member';
+  clearF();
+  openOv('formOv');
+}
+
+function openEdit(id) {
+  if (!isAdmin) return;
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  fMode = 'edit'; fEditId = id;
+  const par = m.parentId ? members.find(x => x.id === m.parentId) : null;
+  document.getElementById('formTitle').textContent = `Edit — ${m.name}`;
+  document.getElementById('relGroup').style.display = m.parentId ? 'block' : 'none';
+  document.getElementById('relTo').textContent = par?.name || '—';
+  document.getElementById('fBtn').textContent = 'Save Changes';
+  document.getElementById('fName').value  = m.name   || '';
+  document.getElementById('fRel').value   = m.relation || '';
+  document.getElementById('fGender').value= m.gender || 'male';
+  document.getElementById('fYear').value  = m.year   || '';
+  document.getElementById('fCity').value  = m.city   || '';
+  document.getElementById('fPhone').value = m.phone  || '';
+  document.getElementById('fBy').value    = m.addedBy|| '';
+  document.getElementById('fNotes').value = m.notes  || '';
+  openOv('formOv');
+}
+
+function clearF(){
+  ['fName','fYear','fCity','fPhone','fBy','fNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fRel').value='';
+  document.getElementById('fGender').value='male';
+}
+
+function submitForm() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { toast('Please enter a name'); return; }
+  const data = {
+    name,
+    relation: document.getElementById('fRel').value,
+    gender:   document.getElementById('fGender').value,
+    year:     document.getElementById('fYear').value ? +document.getElementById('fYear').value : null,
+    city:     document.getElementById('fCity').value.trim(),
+    phone:    document.getElementById('fPhone').value.trim(),
+    addedBy:  document.getElementById('fBy').value.trim(),
+    notes:    document.getElementById('fNotes').value.trim(),
+  };
+  if (fMode === 'add') {
+    members.push({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,5), parentId: fParentId, addedAt: new Date().toISOString(), ...data });
+    toast('✓ ' + name + ' added');
+  } else {
+    const i = members.findIndex(m => m.id === fEditId);
+    if (i !== -1) { members[i] = { ...members[i], ...data }; }
+    toast('✓ ' + name + ' updated');
+  }
+  save(); render(); closeOv('formOv');
+}
+
+// ─────── DELETE ───────
+function openDel(id, name) {
+  delId = id;
+  document.getElementById('delMsg').textContent = `Delete "${name}" and all relatives under them?`;
+  openOv('delOv');
+}
+function getDesc(id) {
+  let all = [id];
+  members.filter(m => m.parentId === id).forEach(c => { all = all.concat(getDesc(c.id)); });
+  return all;
+}
+function doDelete() {
+  if (!delId) return;
+  const ids = getDesc(delId);
+  members = members.filter(m => !ids.includes(m.id));
+  save(); render(); closeOv('delOv');
+  toast(`Deleted ${ids.length} member(s)`);
+  delId = null;
+}
+
+// ─────── ADMIN ───────
+function adminClick() {
+  if (isAdmin) { doLogout(); } else { openAdminLogin(); }
+}
+function openAdminLogin() {
+  ['p1','p2','p3','p4'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pinErr').textContent='';
+  openOv('loginOv');
+  setTimeout(()=>document.getElementById('p1').focus(),100);
+}
+function pn(el,nid){ if(el.value && nid) document.getElementById(nid).focus(); }
+function doLogin() {
+  const pin = ['p1','p2','p3','p4'].map(id=>document.getElementById(id).value).join('');
+  if (pin === PIN) {
+    isAdmin = true;
+    document.getElementById('abadge').classList.add('on');
+    document.getElementById('adminBtn').textContent = '🔓 Logout Moderator';
+    closeOv('loginOv'); render();
+    toast('Moderator mode — you can now Edit & Delete members');
+  } else {
+    document.getElementById('pinErr').textContent = 'Wrong PIN. Try again.';
+    ['p1','p2','p3','p4'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('p1').focus();
+  }
+}
+function doLogout() {
+  isAdmin = false;
+  document.getElementById('abadge').classList.remove('on');
+  document.getElementById('adminBtn').textContent = '🔒 Moderator Login';
+  render(); toast('Logged out of moderator mode');
+}
+
+// ─────── ZOOM / PAN ───────
+const canvas = document.getElementById('canvas');
+const wrap   = document.getElementById('wrap');
+
+function doZoom(d) {
+  scale = Math.min(2, Math.max(0.25, scale + d));
+  canvas.style.transform = `scale(${scale})`;
+}
+function resetView() {
+  scale = 1; canvas.style.transform = 'scale(1)';
+  wrap.scrollTo({ top: 0, left: Math.max(0, canvas.scrollWidth/2 - wrap.clientWidth/2), behavior: 'smooth' });
+}
+function fitView() {
+  const sw = canvas.scrollWidth, sh = canvas.scrollHeight;
+  const ww = wrap.clientWidth,   wh = wrap.clientHeight;
+  scale = Math.min(ww / sw, wh / sh, 1) * 0.88;
+  canvas.style.transform = `scale(${scale})`;
+  canvas.style.transformOrigin = 'top center';
+}
+
+// Mouse wheel zoom
+wrap.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    doZoom(e.deltaY < 0 ? 0.08 : -0.08);
+  }
+}, { passive: false });
+
+// Pan
+let isPan=false, px=0, py=0, sleft=0, stop=0;
+wrap.addEventListener('mousedown', e => {
+  if (e.target.closest('.card') || e.target.closest('.cbtn') || e.target.closest('button')) return;
+  isPan=true; wrap.classList.add('pan');
+  px=e.pageX-wrap.offsetLeft; py=e.pageY-wrap.offsetTop;
+  sleft=wrap.scrollLeft; stop=wrap.scrollTop;
+});
+wrap.addEventListener('mousemove', e => {
+  if (!isPan) return;
+  wrap.scrollLeft = sleft-(e.pageX-wrap.offsetLeft-px);
+  wrap.scrollTop  = stop -(e.pageY-wrap.offsetTop -py);
+});
+['mouseup','mouseleave'].forEach(ev => wrap.addEventListener(ev, ()=>{ isPan=false; wrap.classList.remove('pan'); }));
+
+// Touch pan
+let t0=null;
+wrap.addEventListener('touchstart', e => { t0 = e.touches[0]; sleft=wrap.scrollLeft; stop=wrap.scrollTop; }, {passive:true});
+wrap.addEventListener('touchmove', e => {
+  if (!t0) return;
+  wrap.scrollLeft = sleft-(e.touches[0].clientX-t0.clientX);
+  wrap.scrollTop  = stop -(e.touches[0].clientY-t0.clientY);
+}, {passive:true});
+
+// ─────── OVERLAY HELPERS ───────
+function openOv(id)  { document.getElementById(id).classList.add('on'); }
+function closeOv(id) { document.getElementById(id).classList.remove('on'); }
+document.querySelectorAll('.ov').forEach(el =>
+  el.addEventListener('click', e => { if (e.target===el) el.classList.remove('on'); })
+);
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && document.getElementById('loginOv').classList.contains('on')) doLogin();
+  if (e.key==='Escape') document.querySelectorAll('.ov.on').forEach(el=>el.classList.remove('on'));
+});
+
+// ─────── TOAST ───────
+let tT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(tT); tT = setTimeout(()=>el.classList.remove('on'), 2800);
+}
+
+// ─────── INIT ───────
+load();
+</script>
+</body>
+</html>
